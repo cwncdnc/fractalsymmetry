@@ -43,11 +43,55 @@ void initialize(Machine& m, uint64_t seed)
 	for (int i = 0; i < 8; i++)
 		for (int j = 0; j < length; j++)
 			m.buffer[i][j] = (uint32_t)splitmix64(seed);
+	m.A = 0;
+	m.B = 0;
+	m.C = 3;
+	m.buffer[0][0] = 0b01011111;
+	m.buffer[0][1] = 0b00011011;
+	m.buffer[0][2] = 0b00111111;
+	m.buffer[0][3] = 0b11000010;
+	m.buffer[1][0] = 0;
 }
+
+enum Opcodes {
+	IncA, XchgAB, XchgAC, XchgAD, XchgAE, XchgAF, XchgAG, XchgAH,
+	XchgBA, IncB, XchgBC, XchgBD, XchgBE, XchgBF, XchgBG, XchgBH,
+	XchgCA, XchgCB, IncC, XchgCD, XchgCE, XchgCF, XchgCG, XchgCH,
+	XchgDA, XchgDB, XchgDC, IncD, XchgDE, XchgDF, XchgDG, XchgDH,
+	XchgEA, XchgEB, XchgEC, XchgED, IncE, XchgDF, XchgDG, XchgDH,
+	XchgFA, XchgFB, XchgFC, XchgFD, XchgDE, IncF, XchgDG, XchgDH,
+	XchgGA, XchgGB, XchgGC, XchgGD, XchgDE, XchgDF, IncG, XchgDH,
+	XchgHA, XchgHB, XchgHC, XchgHD, XchgDE, XchgDF, XchgDG, IncH,
+	RolA, AddAB, AddAC, AddAD, AddAE, AddAF, AddAG, AddAH,
+	AddBA, RolB, AddBC, AddBD, AddBE, AddBF, AddBG, AddBH,
+	AddCA, AddCB, RolC, AddCD, AddCE, AddCF, AddCG, AddCH,
+	AddDA, AddDB, AddDC, RolD, AddDE, AddDF, AddDG, AddDH,
+	AddEA, AddEB, AddEC, AddED, RolE, AddEF, AddEG, AddEH,
+	AddFA, AddFB, AddFC, AddFD, AddFE, RolF, AddFG, AddFH,
+	AddGA, AddGB, AddGC, AddGD, AddGE, AddGF, RolG, AddGH,
+	AddHA, AddHB, AddHC, AddHD, AddHE, AddHF, AddHG, RolH,
+	DecA, LinkAB, LinkAC, LinkAD, LinkAE, LinkAF, LinkAG, LinkAH,
+	LinkBA, DecB, LinkBC, LinkBD, LinkBE, LinkBF, LinkBG, LinkBH,
+	LinkCA, LinkCB, DecC, LinkCD, LinkCE, LinkCF, LinkCG, LinkCH,
+	LinkDA, LinkDB, LinkDC, DecD, LinkDE, LinkDF, LinkDG, LinkDH,
+	LinkEA, LinkEB, LinkEC, LinkED, DecE, LinkDF, LinkDG, LinkDH,
+	LinkFA, LinkFB, LinkFC, LinkFD, LinkDE, DecF, LinkDG, LinkDH,
+	LinkGA, LinkGB, LinkGC, LinkGD, LinkDE, LinkDF, DecG, LinkDH,
+	LinkHA, LinkHB, LinkHC, LinkHD, LinkDE, LinkDF, LinkDG, DecH,
+	RorA, SubAB, SubAC, SubAD, SubAE, SubAF, SubAG, SubAH,
+	SubBA, RorB, SubBC, SubBD, SubBE, SubBF, SubBG, SubBH,
+	SubCA, SubCB, RorC, SubCD, SubCE, SubCF, SubCG, SubCH,
+	SubDA, SubDB, SubDC, RorD, SubDE, SubDF, SubDG, SubDH,
+	SubEA, SubEB, SubEC, SubED, RorE, SubEF, SubEG, SubEH,
+	SubFA, SubFB, SubFC, SubFD, SubFE, RorF, SubFG, SubFH,
+	SubGA, SubGB, SubGC, SubGD, SubGE, SubGF, RorG, SubGH,
+	SubHA, SubHB, SubHC, SubHD, SubHE, SubHF, SubHG, RorH
+
+};
 
 __device__ void execute(Machine& m, unsigned int opcode)
 {
-	const int length = 256;
+	const unsigned int length = 256;
 	unsigned int temp;
 	opcode = opcode % 256;
 	switch (opcode)
@@ -1114,12 +1158,12 @@ __global__ void kernel(unsigned int seed)
 	while (1)
 	{
 		stepforward(box);
-		printf("%08X %08X %08X %08X %08X %08X %08X %08X || ",
+		printf("%08X %08X %08X %08X %08X %08X %08X %08X || \n",
 			box.A, box.B, box.C, box.D,
 			box.E, box.F, box.G, box.H);
-		printf("%08X %08X %08X %08X %08X %08X %08X %08X\n",
+		/*printf("%08X %08X %08X %08X %08X %08X %08X %08X\n",
 			box.buffer[0][box.A%length], box.buffer[1][box.B% length], box.buffer[2][box.C % length], box.buffer[3][box.D % length],
-			box.buffer[4][box.E % length], box.buffer[5][box.F % length], box.buffer[6][box.G % length], box.buffer[7][box.H % length]);
+			box.buffer[4][box.E % length], box.buffer[5][box.F % length], box.buffer[6][box.G % length], box.buffer[7][box.H % length]);*/
 	}
 
 
@@ -1130,7 +1174,7 @@ int main()
 #ifdef __CUDACC__
 	kernel << <1, 256 >> > (0);
 #else
-	kernel(3);
+	kernel(1);
 #endif
 	return 0;
 }
