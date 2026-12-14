@@ -1,4 +1,3 @@
-#include <cuda/std/bit>
 #include <stdint.h>
 
 const int length = 256;
@@ -351,7 +350,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.H++;
 			break;
 		case 0b01000000: //0x40
-            m.A = cuda::std::rotl(m.A,1);
+			m.A = (m.A << 1) | (m.A >> 31);
             break;
 		case 0b01000001: //0x41
 			m.A = m.A + m.B;
@@ -378,7 +377,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.B = m.B + m.A;
 			break;
 		case 0b01001001: //0x49
-			m.B = cuda::std::rotl(m.B,1);
+			m.B = (m.B << 1) | (m.B >> 31);
 			break;
 		case 0b01001010: //0x4A
 			m.B = m.B + m.C;
@@ -405,7 +404,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.C = m.C + m.B;
 			break;
 		case 0b01010010: //0x52
-			m.C = cuda::std::rotl(m.C,1);
+			m.C = (m.C << 1) | (m.C >> 31);
 			break;
 		case 0b01010011: //0x53
 			m.C = m.C + m.D;
@@ -432,7 +431,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.D = m.D + m.C;
 			break;
 		case 0b01011011: //0x5B
-			m.D = cuda::std::rotl(m.D,1);
+			m.D = (m.D << 1) | (m.D >> 31);
 			break;
 		case 0b01011100: //0x5C
 			m.D = m.D + m.E;
@@ -459,7 +458,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.E = m.E + m.D;
 			break;
 		case 0b01100100: //0x64
-			m.E = cuda::std::rotl(m.E,1);
+			m.E = (m.E << 1) | (m.E >> 31);
 			break;
 		case 0b01100101: //0x65
 			m.E = m.E + m.F;
@@ -486,7 +485,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.F = m.F + m.E;
 			break;
 		case 0b01101101: //0x6D
-			m.F = cuda::std::rotl(m.F,1);
+			m.F = (m.F << 1) | (m.F >> 31);
 			break;
 		case 0b01101110: //0x6E
 			m.F = m.F + m.G;
@@ -513,7 +512,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.G = m.G + m.F;
 			break;
 		case 0b01110110: //0x76
-			m.G = cuda::std::rotl(m.G,1);
+			m.G = (m.G << 1) | (m.G >> 31);
 			break;
 		case 0b01110111: //0x77
 			m.G = m.G + m.H;
@@ -540,7 +539,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.H = m.H + m.G;
 			break;
 		case 0b01111111: //0x7F
-			m.H = cuda::std::rotl(m.H,1);
+			m.H = (m.H << 1) | (m.H >> 31);
 			break;
 		
         // Remaining 128 opcodes
@@ -851,6 +850,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			break;
 		case 0b11000000: //0xC0
             m.A = cuda::std::rotr(m.A,1);
+			m.A = (m.A >> 1) | (m.A << 31);
             break;
 		case 0b11000001: //0xC1
 			m.A = m.A - m.B;
@@ -877,7 +877,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.B = m.B - m.A;
 			break;
 		case 0b11001001: //0xC9
-			m.B = cuda::std::rotr(m.B,1);
+			m.B = (m.B >> 1) | (m.B << 31);
 			break;
 		case 0b11001010: //0xCA
 			m.B = m.B - m.C;
@@ -904,7 +904,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.C = m.C - m.B;
 			break;
 		case 0b11010010: //0xD2
-			m.C = cuda::std::rotr(m.C,1);
+			m.C = (m.C >> 1) | (m.C << 31);
 			break;
 		case 0b11010011: //0xD3
 			m.C = m.C - m.D;
@@ -931,7 +931,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.D = m.D - m.C;
 			break;
 		case 0b11011011: //0xDB
-			m.D = cuda::std::rotr(m.D,1);
+			m.D = (m.D >> 1) | (m.D << 31);
 			break;
 		case 0b11011100: //0xDC
 			m.D = m.D - m.E;
@@ -958,7 +958,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.E = m.E - m.D;
 			break;
 		case 0b11100100: //0xE4
-			m.E = cuda::std::rotr(m.E,1);
+			m.E = (m.E >> 1) | (m.E << 31);
 			break;
 		case 0b11100101: //0xE5
 			m.E = m.E - m.F;
@@ -985,7 +985,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.F = m.F - m.E;
 			break;
 		case 0b11101101: //0xED
-			m.F = cuda::std::rotr(m.F,1);
+			m.F = (m.F >> 1) | (m.F << 31);
 			break;
 		case 0b11101110: //0xEE
 			m.F = m.F - m.G;
@@ -1012,7 +1012,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.G = m.G - m.F;
 			break;
 		case 0b11110110: //0xF6
-			m.G = cuda::std::rotr(m.G,1);
+			m.G = (m.G >> 1) | (m.G << 31);
 			break;
 		case 0b11110111: //0xF7
 			m.G = m.G - m.H;
@@ -1039,7 +1039,7 @@ __device__ void execute(Machine &m, unsigned int opcode)
 			m.H = m.H - m.G;
 			break;
 		case 0b11111111: //0xFF
-			m.H = cuda::std::rotr(m.H,1);
+			m.H = (m.H >> 1) | (m.H << 31);
 			break;
     }
 }
