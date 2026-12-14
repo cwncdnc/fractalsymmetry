@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <chrono>
+using namespace std;
 
 const int length = 256;
 const int tape_length = 256;
@@ -27,31 +29,6 @@ struct Machine
 	unsigned int ops_tape[2][tape_length];
 	unsigned int program_counter;
 };
-
-__host__ __device__
-void initialize(Machine& m, uint64_t seed)
-{
-	m.program_counter = 0;
-	m.A = (uint32_t)splitmix64(seed);
-	m.B = (uint32_t)splitmix64(seed);
-	m.C = (uint32_t)splitmix64(seed);
-	m.D = (uint32_t)splitmix64(seed);
-	m.E = (uint32_t)splitmix64(seed);
-	m.F = (uint32_t)splitmix64(seed);
-	m.G = (uint32_t)splitmix64(seed);
-	m.H = (uint32_t)splitmix64(seed);
-	for (int i = 0; i < 8; i++)
-		for (int j = 0; j < length; j++)
-			m.buffer[i][j] = (uint32_t)splitmix64(seed);
-	m.A = 0;
-	m.B = 0;
-	m.C = 3;
-	m.buffer[0][0] = 0b01011111;
-	m.buffer[0][1] = 0b00011011;
-	m.buffer[0][2] = 0b00111111;
-	m.buffer[0][3] = 0b11000010;
-	m.buffer[1][0] = 0;
-}
 
 enum Opcodes : uint8_t {
 	IncA, XchgAB, XchgAC, XchgAD, XchgAE, XchgAF, XchgAG, XchgAH,
@@ -88,6 +65,43 @@ enum Opcodes : uint8_t {
 	SubHA, SubHB, SubHC, SubHD, SubHE, SubHF, SubHG, RorH
 
 };
+
+
+__host__ __device__
+void initialize(Machine& m, uint64_t seed)
+{
+	m.program_counter = 0;
+	m.A = (uint32_t)splitmix64(seed);
+	m.B = (uint32_t)splitmix64(seed);
+	m.C = (uint32_t)splitmix64(seed);
+	m.D = (uint32_t)splitmix64(seed);
+	m.E = (uint32_t)splitmix64(seed);
+	m.F = (uint32_t)splitmix64(seed);
+	m.G = (uint32_t)splitmix64(seed);
+	m.H = (uint32_t)splitmix64(seed);
+	for (int i = 0; i < 8; i++)
+		for (int j = 0; j < length; j++)
+			m.buffer[i][j] = (uint32_t)splitmix64(seed);
+	//Simple streamer
+	m.A = 0;
+	m.B = 0;
+	m.C = 8;
+	m.D = 0xABCDDDDD;
+	m.E = 0xABCDEEEE;
+	m.F = 0xFFFEDCBA;
+	m.G = 0xABCDDCBA;
+	m.H = 0xDCBAABCD;
+	m.buffer[0][0] = LinkDE;
+	m.buffer[0][1] = LinkHF;
+	m.buffer[0][2] = AddFE;
+	m.buffer[0][3] = LinkHF;
+	m.buffer[0][4] = LinkDE;
+	m.buffer[0][5] = IncD;
+	m.buffer[0][6] = IncH;
+	m.buffer[0][7] = SubAC;
+	m.buffer[1][0] = 0;
+}
+
 
 __device__ void execute(Machine& m, unsigned int opcode)
 {
@@ -1098,17 +1112,23 @@ __device__ void stepbackward(Machine& m) {
 __global__ void kernel(unsigned int seed)
 {
 	Machine box;
+	unsigned int count=0;
 	initialize(box, seed);
-	while (1)
+	auto start = std::chrono::steady_clock::now();
+	for(int i = 0; i < 10000000; i++)
 	{
 		stepforward(box);
-		printf("%08X %08X %08X %08X %08X %08X %08X %08X || \n",
+		/*printf("%08X %08X %08X %08X %08X %08X %08X %08X || %08X\n",
 			box.A, box.B, box.C, box.D,
-			box.E, box.F, box.G, box.H);
+			box.E, box.F, box.G, box.H, count);count++;*/
 		/*printf("%08X %08X %08X %08X %08X %08X %08X %08X\n",
 			box.buffer[0][box.A%length], box.buffer[1][box.B% length], box.buffer[2][box.C % length], box.buffer[3][box.D % length],
 			box.buffer[4][box.E % length], box.buffer[5][box.F % length], box.buffer[6][box.G % length], box.buffer[7][box.H % length]);*/
 	}
+	auto end = std::chrono::steady_clock::now();
+	double seconds = std::chrono::duration<double>(end - start).count();
+	printf("%.2f steps/sec\n", 10000000.0 / seconds);
+	printf("A: %u\n", box.A);
 
 
 }
