@@ -5,6 +5,7 @@
 #endif
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <chrono>
 using namespace std;
@@ -24,39 +25,39 @@ struct Machine
 {
 	unsigned int A, B, C, D;
 	unsigned int E, F, G, H;
-	unsigned int buffer[8][256];
+	unsigned int buffer[8][length];
 	unsigned int reg_tape[2][8][tape_length];
 	unsigned int ops_tape[2][tape_length];
 	unsigned int program_counter;
 };
 
 enum Opcodes : uint8_t {
-	IncA, XchgAB, XchgAC, XchgAD, XchgAE, XchgAF, XchgAG, XchgAH,
-	XorBA, IncB, XchgBC, XchgBD, XchgBE, XchgBF, XchgBG, XchgBH,
+	IncA, XchgAB, XchgAC, XchgAD, XchgAE, XchgAF, XchgAG, XchgAH, //XCHG: Swap register for register.
+	XorBA, IncB, XchgBC, XchgBD, XchgBE, XchgBF, XchgBG, XchgBH, //INC: Increment register.
 	XorCA, XorCB, IncC, XchgCD, XchgCE, XchgCF, XchgCG, XchgCH,
 	XorDA, XorDB, XorDC, IncD, XchgDE, XchgDF, XchgDG, XchgDH,
 	XorEA, XorEB, XorEC, XorED, IncE, XchgEF, XchgEG, XchgEH,
 	XorFA, XorFB, XorFC, XorFD, XorFE, IncF, XchgFG, XchgFH,
 	XorGA, XorGB, XorGC, XorGD, XorGE, XorGF, IncG, XchgGH,
 	XorHA, XorHB, XorHC, XorHD, XorHE, XorHF, XorHG, IncH,
-	RolA, AddAB, AddAC, AddAD, AddAE, AddAF, AddAG, AddAH,
-	AddBA, RolB, AddBC, AddBD, AddBE, AddBF, AddBG, AddBH,
+	RolA, AddAB, AddAC, AddAD, AddAE, AddAF, AddAG, AddAH, //ADD: Add second register to first register.
+	AddBA, RolB, AddBC, AddBD, AddBE, AddBF, AddBG, AddBH, //ROL: Rotate register left.
 	AddCA, AddCB, RolC, AddCD, AddCE, AddCF, AddCG, AddCH,
 	AddDA, AddDB, AddDC, RolD, AddDE, AddDF, AddDG, AddDH,
 	AddEA, AddEB, AddEC, AddED, RolE, AddEF, AddEG, AddEH,
 	AddFA, AddFB, AddFC, AddFD, AddFE, RolF, AddFG, AddFH,
 	AddGA, AddGB, AddGC, AddGD, AddGE, AddGF, RolG, AddGH,
 	AddHA, AddHB, AddHC, AddHD, AddHE, AddHF, AddHG, RolH,
-	DecA, LinkAB, LinkAC, LinkAD, LinkAE, LinkAF, LinkAG, LinkAH,
-	LinkBA, DecB, LinkBC, LinkBD, LinkBE, LinkBF, LinkBG, LinkBH,
+	DecA, LinkAB, LinkAC, LinkAD, LinkAE, LinkAF, LinkAG, LinkAH, //LINK: Swap second register for value deep linked by first register.
+	LinkBA, DecB, LinkBC, LinkBD, LinkBE, LinkBF, LinkBG, LinkBH, //DEC: Decrement register.
 	LinkCA, LinkCB, DecC, LinkCD, LinkCE, LinkCF, LinkCG, LinkCH,
 	LinkDA, LinkDB, LinkDC, DecD, LinkDE, LinkDF, LinkDG, LinkDH,
 	LinkEA, LinkEB, LinkEC, LinkED, DecE, LinkEF, LinkEG, LinkEH,
 	LinkFA, LinkFB, LinkFC, LinkFD, LinkFE, DecF, LinkFG, LinkFH,
 	LinkGA, LinkGB, LinkGC, LinkGD, LinkGE, LinkGF, DecG, LinkGH,
 	LinkHA, LinkHB, LinkHC, LinkHD, LinkHE, LinkHF, LinkHG, DecH,
-	RorA, SubAB, SubAC, SubAD, SubAE, SubAF, SubAG, SubAH,
-	SubBA, RorB, SubBC, SubBD, SubBE, SubBF, SubBG, SubBH,
+	RorA, SubAB, SubAC, SubAD, SubAE, SubAF, SubAG, SubAH, //SUB: Subtract second register from first register.
+	SubBA, RorB, SubBC, SubBD, SubBE, SubBF, SubBG, SubBH, //ROR: Rotate register right.
 	SubCA, SubCB, RorC, SubCD, SubCE, SubCF, SubCG, SubCH,
 	SubDA, SubDB, SubDC, RorD, SubDE, SubDF, SubDG, SubDH,
 	SubEA, SubEB, SubEC, SubED, RorE, SubEF, SubEG, SubEH,
@@ -105,7 +106,6 @@ void initialize(Machine& m, uint64_t seed)
 
 __device__ void execute(Machine& m, unsigned int opcode)
 {
-	const unsigned int length = 256;
 	unsigned int temp;
 	opcode = opcode % 256;
 	switch (opcode)
@@ -1111,13 +1111,14 @@ __device__ void stepbackward(Machine& m) {
 
 __global__ void kernel(unsigned int seed)
 {
-	Machine box;
+	struct Machine *box = (Machine*)malloc(sizeof(struct Machine));
+	if (box == NULL) { printf("Couldn't allocate machine!\n");return; }
 	unsigned int count=0;
-	initialize(box, seed);
+	initialize(*box, seed);
 	auto start = std::chrono::steady_clock::now();
 	for(int i = 0; i < 10000000; i++)
 	{
-		stepforward(box);
+		stepforward(*box);
 		/*printf("%08X %08X %08X %08X %08X %08X %08X %08X || %08X\n",
 			box.A, box.B, box.C, box.D,
 			box.E, box.F, box.G, box.H, count);count++;*/
@@ -1128,7 +1129,7 @@ __global__ void kernel(unsigned int seed)
 	auto end = std::chrono::steady_clock::now();
 	double seconds = std::chrono::duration<double>(end - start).count();
 	printf("%.2f steps/sec\n", 10000000.0 / seconds);
-	printf("A: %u\n", box.A);
+	free(box);
 
 
 }
