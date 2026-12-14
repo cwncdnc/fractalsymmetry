@@ -53,15 +53,15 @@ void initialize(Machine& m, uint64_t seed)
 	m.buffer[1][0] = 0;
 }
 
-enum Opcodes {
+enum Opcodes : uint8_t {
 	IncA, XchgAB, XchgAC, XchgAD, XchgAE, XchgAF, XchgAG, XchgAH,
-	XchgBA, IncB, XchgBC, XchgBD, XchgBE, XchgBF, XchgBG, XchgBH,
-	XchgCA, XchgCB, IncC, XchgCD, XchgCE, XchgCF, XchgCG, XchgCH,
-	XchgDA, XchgDB, XchgDC, IncD, XchgDE, XchgDF, XchgDG, XchgDH,
-	XchgEA, XchgEB, XchgEC, XchgED, IncE, XchgDF, XchgDG, XchgDH,
-	XchgFA, XchgFB, XchgFC, XchgFD, XchgDE, IncF, XchgDG, XchgDH,
-	XchgGA, XchgGB, XchgGC, XchgGD, XchgDE, XchgDF, IncG, XchgDH,
-	XchgHA, XchgHB, XchgHC, XchgHD, XchgDE, XchgDF, XchgDG, IncH,
+	XorBA, IncB, XchgBC, XchgBD, XchgBE, XchgBF, XchgBG, XchgBH,
+	XorCA, XorCB, IncC, XchgCD, XchgCE, XchgCF, XchgCG, XchgCH,
+	XorDA, XorDB, XorDC, IncD, XchgDE, XchgDF, XchgDG, XchgDH,
+	XorEA, XorEB, XorEC, XorED, IncE, XchgEF, XchgEG, XchgEH,
+	XorFA, XorFB, XorFC, XorFD, XorFE, IncF, XchgFG, XchgFH,
+	XorGA, XorGB, XorGC, XorGD, XorGE, XorGF, IncG, XchgGH,
+	XorHA, XorHB, XorHC, XorHD, XorHE, XorHF, XorHG, IncH,
 	RolA, AddAB, AddAC, AddAD, AddAE, AddAF, AddAG, AddAH,
 	AddBA, RolB, AddBC, AddBD, AddBE, AddBF, AddBG, AddBH,
 	AddCA, AddCB, RolC, AddCD, AddCE, AddCF, AddCG, AddCH,
@@ -74,10 +74,10 @@ enum Opcodes {
 	LinkBA, DecB, LinkBC, LinkBD, LinkBE, LinkBF, LinkBG, LinkBH,
 	LinkCA, LinkCB, DecC, LinkCD, LinkCE, LinkCF, LinkCG, LinkCH,
 	LinkDA, LinkDB, LinkDC, DecD, LinkDE, LinkDF, LinkDG, LinkDH,
-	LinkEA, LinkEB, LinkEC, LinkED, DecE, LinkDF, LinkDG, LinkDH,
-	LinkFA, LinkFB, LinkFC, LinkFD, LinkDE, DecF, LinkDG, LinkDH,
-	LinkGA, LinkGB, LinkGC, LinkGD, LinkDE, LinkDF, DecG, LinkDH,
-	LinkHA, LinkHB, LinkHC, LinkHD, LinkDE, LinkDF, LinkDG, DecH,
+	LinkEA, LinkEB, LinkEC, LinkED, DecE, LinkEF, LinkEG, LinkEH,
+	LinkFA, LinkFB, LinkFC, LinkFD, LinkFE, DecF, LinkFG, LinkFH,
+	LinkGA, LinkGB, LinkGC, LinkGD, LinkGE, LinkGF, DecG, LinkGH,
+	LinkHA, LinkHB, LinkHC, LinkHD, LinkHE, LinkHF, LinkHG, DecH,
 	RorA, SubAB, SubAC, SubAD, SubAE, SubAF, SubAG, SubAH,
 	SubBA, RorB, SubBC, SubBD, SubBE, SubBF, SubBG, SubBH,
 	SubCA, SubCB, RorC, SubCD, SubCE, SubCF, SubCG, SubCH,
@@ -135,9 +135,7 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00001000: //0x08
-		temp = m.B;
-		m.B = m.A;
-		m.A = temp;
+		m.B = m.B xor m.A;
 		break;
 	case 0b00001001: //0x09
 		m.B++;
@@ -173,14 +171,10 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00010000: //0x10
-		temp = m.C;
-		m.C = m.A;
-		m.A = temp;
+		m.C = m.C xor m.A;
 		break;
 	case 0b00010001: //0x11
-		temp = m.C;
-		m.C = m.B;
-		m.B = temp;
+		m.C = m.C xor m.B;
 		break;
 	case 0b00010010: //0x12
 		m.C++;
@@ -211,19 +205,13 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00011000: //0x18
-		temp = m.D;
-		m.D = m.A;
-		m.A = temp;
+		m.D = m.D xor m.A;
 		break;
 	case 0b00011001: //0x19
-		temp = m.D;
-		m.D = m.B;
-		m.B = temp;
+		m.D = m.D xor m.B;
 		break;
 	case 0b00011010: //0x1A
-		temp = m.D;
-		m.D = m.C;
-		m.C = temp;
+		m.D = m.D xor m.C;
 		break;
 	case 0b00011011: //0x1B
 		m.D++;
@@ -249,24 +237,16 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00100000: //0x20
-		temp = m.E;
-		m.E = m.A;
-		m.A = temp;
+		m.E = m.E xor m.A;
 		break;
 	case 0b00100001: //0x21
-		temp = m.E;
-		m.E = m.B;
-		m.B = temp;
+		m.E = m.E xor m.B;
 		break;
 	case 0b00100010: //0x22
-		temp = m.E;
-		m.E = m.C;
-		m.C = temp;
+		m.E = m.E xor m.C;
 		break;
 	case 0b00100011: //0x23
-		temp = m.E;
-		m.E = m.D;
-		m.D = temp;
+		m.E = m.E xor m.D;
 		break;
 	case 0b00100100: //0x24
 		m.E++;
@@ -287,29 +267,19 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00101000: //0x28
-		temp = m.F;
-		m.F = m.A;
-		m.A = temp;
+		m.F = m.F xor m.A;
 		break;
 	case 0b00101001: //0x29
-		temp = m.F;
-		m.F = m.B;
-		m.B = temp;
+		m.F = m.F xor m.B;
 		break;
 	case 0b00101010: //0x2A
-		temp = m.F;
-		m.F = m.C;
-		m.C = temp;
+		m.F = m.F xor m.C;
 		break;
 	case 0b00101011: //0x2B
-		temp = m.F;
-		m.F = m.D;
-		m.D = temp;
+		m.F = m.F xor m.D;
 		break;
 	case 0b00101100: //0x2C
-		temp = m.F;
-		m.F = m.E;
-		m.E = temp;
+		m.F = m.F xor m.E;
 		break;
 	case 0b00101101: //0x2D
 		m.F++;
@@ -325,34 +295,22 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00110000: //0x30
-		temp = m.G;
-		m.G = m.A;
-		m.A = temp;
+		m.G = m.G xor m.A;
 		break;
 	case 0b00110001: //0x31
-		temp = m.G;
-		m.G = m.B;
-		m.B = temp;
+		m.G = m.G xor m.B;
 		break;
 	case 0b00110010: //0x32
-		temp = m.G;
-		m.G = m.C;
-		m.C = temp;
+		m.G = m.G xor m.C;
 		break;
 	case 0b00110011: //0x33
-		temp = m.G;
-		m.G = m.D;
-		m.D = temp;
+		m.G = m.G xor m.D;
 		break;
 	case 0b00110100: //0x34
-		temp = m.G;
-		m.G = m.E;
-		m.E = temp;
+		m.G = m.G xor m.E;
 		break;
 	case 0b00110101: //0x35
-		temp = m.G;
-		m.G = m.F;
-		m.F = temp;
+		m.G = m.G xor m.F;
 		break;
 	case 0b00110110: //0x36
 		m.G++;
@@ -363,39 +321,25 @@ __device__ void execute(Machine& m, unsigned int opcode)
 		m.H = temp;
 		break;
 	case 0b00111000: //0x38
-		temp = m.H;
-		m.H = m.A;
-		m.A = temp;
+		m.H = m.H xor m.A;
 		break;
 	case 0b00111001: //0x39
-		temp = m.H;
-		m.H = m.B;
-		m.B = temp;
+		m.H = m.H xor m.B;
 		break;
 	case 0b00111010: //0x3A
-		temp = m.H;
-		m.H = m.C;
-		m.C = temp;
+		m.H = m.H xor m.C;
 		break;
 	case 0b00111011: //0x3B
-		temp = m.H;
-		m.H = m.D;
-		m.D = temp;
+		m.H = m.H xor m.D;
 		break;
 	case 0b00111100: //0x3C
-		temp = m.H;
-		m.H = m.E;
-		m.E = temp;
+		m.H = m.H xor m.E;
 		break;
 	case 0b00111101: //0x3D
-		temp = m.H;
-		m.H = m.F;
-		m.F = temp;
+		m.H = m.H xor m.F;
 		break;
 	case 0b00111110: //0x3E
-		temp = m.H;
-		m.H = m.G;
-		m.G = temp;
+		m.H = m.H xor m.G;
 		break;
 	case 0b00111111: //0x3F
 		m.H++;
