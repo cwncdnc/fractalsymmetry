@@ -26,8 +26,7 @@ struct Machine
 	unsigned int A, B, C, D;
 	unsigned int E, F, G, H;
 	unsigned int buffer[8][length];
-	unsigned int reg_tape[2][8][tape_length];
-	unsigned int ops_tape[2][tape_length];
+	unsigned char ops_tape[2][tape_length];
 	unsigned int program_counter;
 };
 
@@ -1063,25 +1062,9 @@ __device__ void executebackward(Machine& m, unsigned int b_opcode) {
 	else execute(m, b_opcode);
 }
 __device__ void stepforward(Machine& m) {
-	m.ops_tape[0][m.program_counter] = m.buffer[0][m.A % length];
-	m.reg_tape[0][0][m.program_counter] = m.A;
-	m.reg_tape[0][1][m.program_counter] = m.B;
-	m.reg_tape[0][2][m.program_counter] = m.C;
-	m.reg_tape[0][3][m.program_counter] = m.D;
-	m.reg_tape[0][4][m.program_counter] = m.E;
-	m.reg_tape[0][5][m.program_counter] = m.F;
-	m.reg_tape[0][6][m.program_counter] = m.G;
-	m.reg_tape[0][7][m.program_counter] = m.H;
+	m.ops_tape[0][m.program_counter] = m.buffer[0][m.A % length] % 256;
 	execute(m, m.ops_tape[0][m.program_counter]);
-	m.ops_tape[1][m.program_counter] = m.buffer[1][m.B % length];
-	m.reg_tape[1][0][m.program_counter] = m.A;
-	m.reg_tape[1][1][m.program_counter] = m.B;
-	m.reg_tape[1][2][m.program_counter] = m.C;
-	m.reg_tape[1][3][m.program_counter] = m.D;
-	m.reg_tape[1][4][m.program_counter] = m.E;
-	m.reg_tape[1][5][m.program_counter] = m.F;
-	m.reg_tape[1][6][m.program_counter] = m.G;
-	m.reg_tape[1][7][m.program_counter] = m.H;
+	m.ops_tape[1][m.program_counter] = m.buffer[1][m.B % length] % 256;
 	execute(m, m.ops_tape[1][m.program_counter]);
 	m.program_counter++; m.program_counter %= tape_length;
 }
@@ -1090,23 +1073,7 @@ __device__ void stepbackward(Machine& m) {
 		m.program_counter = tape_length;
 	m.program_counter--;
 	executebackward(m, m.ops_tape[1][m.program_counter]);
-	m.A = m.reg_tape[1][0][m.program_counter];
-	m.B = m.reg_tape[1][1][m.program_counter];
-	m.C = m.reg_tape[1][2][m.program_counter];
-	m.D = m.reg_tape[1][3][m.program_counter];
-	m.E = m.reg_tape[1][4][m.program_counter];
-	m.F = m.reg_tape[1][5][m.program_counter];
-	m.G = m.reg_tape[1][6][m.program_counter];
-	m.H = m.reg_tape[1][7][m.program_counter];
 	executebackward(m, m.ops_tape[0][m.program_counter]);
-	m.A = m.reg_tape[0][0][m.program_counter];
-	m.B = m.reg_tape[0][1][m.program_counter];
-	m.C = m.reg_tape[0][2][m.program_counter];
-	m.D = m.reg_tape[0][3][m.program_counter];
-	m.E = m.reg_tape[0][4][m.program_counter];
-	m.F = m.reg_tape[0][5][m.program_counter];
-	m.G = m.reg_tape[0][6][m.program_counter];
-	m.H = m.reg_tape[0][7][m.program_counter];
 }
 
 __global__ void kernel(unsigned int seed)
